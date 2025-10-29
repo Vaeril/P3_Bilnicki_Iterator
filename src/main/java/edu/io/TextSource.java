@@ -1,6 +1,9 @@
 package edu.io;
 
 import java.util.Iterator;
+import java.util.NoSuchElementException;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class TextSource implements Iterable<String> {
     private final String txt;
@@ -11,50 +14,54 @@ public class TextSource implements Iterable<String> {
 
     @Override
     public Iterator<String> iterator() {
-        return new CharacterIterator(txt);
+        return new RegexIterator(".", txt);
     }
 
-//    public Iterator<String> wordIterator() {
-//        return new WordIterator(txt);
-//    }
-
-
-
-    private static class CharacterIterator implements Iterator<String> {
-        private final String txt;
-        private int nextIndex = 0;
-
-        public CharacterIterator(String txt){
-            this.txt = txt;
-        }
-
-        @Override
-        public boolean hasNext() {
-            return true;
-        }
-
-        @Override
-        public String next() {
-            return "*";
-        }
+    public Iterator<String> wordIterator() {
+        return new RegexIterator("[^\s]+", txt);
     }
 
-    private static class WordIterator implements Iterator<String>{
-        private final String txt;
+    public Iterator<String> sentenceIterator() {
+        return new RegexIterator("[a-zA-Z][^.!?]+[.!?]?", txt);
+    }
+
+    public Iterator<String> numberIterator() {
+        return new RegexIterator("[0-9]+?[.]?([0-9]+)?", txt);
+    }
+
+    public Iterator<String> regexIterator(){
+        return iterator();
+    }
+
+    public Iterator<String> regexIterator(String regex) {
+        return new RegexIterator(regex, txt);
+    }
+
+    private static class RegexIterator implements Iterator<String>{
+
+        private final String text;
+        private final Matcher matcher;
         private int nextIndex = 0;
+        private int matchesCount = 0;
 
-        public WordIterator(String txt){
-            this.txt = txt;
+        public RegexIterator(String regex, String text){
+            this.text = text;
+            Pattern pattern = Pattern.compile(regex);
+            matcher = pattern.matcher(text);
+            while(matcher.find())
+                matchesCount++;
+            matcher.reset();
         }
 
         @Override
-        public boolean hasNext() {
-            return false;
-        }
+        public boolean hasNext() { return nextIndex < matchesCount; }
 
         @Override
-        public String next() {
-            return "*";
+        public String next() throws NoSuchElementException {
+            nextIndex++;
+            if(matcher.find())
+                return text.substring(matcher.start(), matcher.end());
+            throw new NoSuchElementException();
         }
     }
 }
